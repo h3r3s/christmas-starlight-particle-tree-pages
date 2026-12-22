@@ -313,10 +313,10 @@ body::after {
 .music-video {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: min(352px, max(152px, calc(100dvh - 300px)));
   border: 0;
   border-radius: 10px;
-  background: #000;
+  background: #121212;
 }
 
 .music-link {

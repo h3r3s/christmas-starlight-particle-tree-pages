@@ -449,7 +449,7 @@ document.getElementById("soundButton").addEventListener("click", event => {
 const lastChristmasDialog = document.getElementById("lastChristmasDialog");
 const lastChristmasPlayer = document.getElementById("lastChristmasPlayer");
 document.getElementById("musicButton").addEventListener("click", () => {
-  lastChristmasPlayer.src = "https://www.youtube-nocookie.com/embed/E8gmARGvPlI?autoplay=1&playsinline=1";
+  lastChristmasPlayer.src = "https://open.spotify.com/embed/track/2FRnf9qhLbvw8fu4ytMC0o?utm_source=generator";
   lastChristmasDialog.showModal();
 });
 document.getElementById("closeLastChristmas").addEventListener("click", () => lastChristmasDialog.close());
