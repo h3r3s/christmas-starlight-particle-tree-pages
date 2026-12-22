@@ -446,17 +446,18 @@ document.getElementById("soundButton").addEventListener("click", event => {
   if (state.soundOn) playChime();
 });
 
-const lastChristmasDialog = document.getElementById("lastChristmasDialog");
+const lastChristmasPanel = document.getElementById("lastChristmasPanel");
 const lastChristmasPlayer = document.getElementById("lastChristmasPlayer");
+const musicButton = document.getElementById("musicButton");
 document.getElementById("musicButton").addEventListener("click", () => {
+  if (!lastChristmasPanel.hidden) return;
+  lastChristmasPanel.hidden = false;
+  musicButton.setAttribute("aria-expanded", "true");
   lastChristmasPlayer.src = "https://music.163.com/outchain/player?type=2&id=2650073949&auto=0&height=66";
-  lastChristmasDialog.showModal();
 });
-document.getElementById("closeLastChristmas").addEventListener("click", () => lastChristmasDialog.close());
-lastChristmasDialog.addEventListener("click", event => {
-  if (event.target === lastChristmasDialog) lastChristmasDialog.close();
-});
-lastChristmasDialog.addEventListener("close", () => {
+document.getElementById("closeLastChristmas").addEventListener("click", () => {
+  lastChristmasPanel.hidden = true;
+  musicButton.setAttribute("aria-expanded", "false");
   lastChristmasPlayer.removeAttribute("src");
 });
 

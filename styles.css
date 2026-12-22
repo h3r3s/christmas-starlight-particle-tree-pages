@@ -300,14 +300,36 @@ body::after {
   backdrop-filter: blur(5px);
 }
 
-.music-dialog {
-  width: min(680px, calc(100vw - 32px));
+.music-panel {
+  position: fixed;
+  z-index: 8;
+  right: 24px;
+  bottom: max(56px, calc(env(safe-area-inset-bottom) + 48px));
+  width: min(360px, calc(100vw - 32px));
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 24px 100px rgba(0, 0, 0, 0.55), 0 0 45px var(--accent-soft);
+  backdrop-filter: blur(22px);
 }
 
-.music-dialog-content {
+.music-panel[hidden] {
+  display: none;
+}
+
+.music-panel-content {
   display: grid;
-  gap: 14px;
-  padding: 26px;
+  gap: 10px;
+  padding: 16px;
+}
+
+.music-panel .dialog-heading {
+  margin-bottom: 0;
+}
+
+.music-panel .dialog-heading h2 {
+  font-size: 19px;
 }
 
 .music-video {
@@ -330,7 +352,7 @@ body::after {
 .music-attribution {
   margin: 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9px;
   line-height: 1.6;
 }
 
