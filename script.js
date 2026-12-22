@@ -35,7 +35,6 @@ const state = {
   pointerDownY: 0,
   dragStartRotation: 0,
   soundOn: false,
-  musicOn: false,
   audio: null
 };
 
@@ -379,73 +378,6 @@ function playChime() {
   oscillator.stop(audio.currentTime + 0.9);
 }
 
-function scheduleMusicTone(audio, destination, frequency, start, duration, volume, type) {
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(frequency, start);
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(volume, start + 0.03);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-  oscillator.connect(gain).connect(destination);
-  oscillator.start(start);
-  oscillator.stop(start + duration);
-}
-
-function toggleMusic(enabled) {
-  const audio = getAudioContext();
-  if (!audio) return;
-  if (enabled) {
-    if (state.musicNodes) return;
-    const master = audio.createGain();
-    master.gain.setValueAtTime(0.0001, audio.currentTime);
-    master.gain.exponentialRampToValueAtTime(0.14, audio.currentTime + 1.4);
-    master.connect(audio.destination);
-    const melody = [
-      783.99, 987.77, 1174.66, 987.77,
-      880, 783.99, 659.25, 783.99,
-      880, 1046.5, 1318.51, 1174.66,
-      987.77, 880, 783.99, 587.33
-    ];
-    const chords = [
-      [196, 246.94, 293.66],
-      [146.83, 185, 220],
-      [164.81, 196, 246.94],
-      [130.81, 164.81, 196]
-    ];
-    const bass = [98, 73.42, 82.41, 65.41];
-    const beat = 0.72;
-    let step = 0;
-
-    const playStep = () => {
-      const start = audio.currentTime + 0.04;
-      const note = melody[step % melody.length];
-      scheduleMusicTone(audio, master, note, start, 0.56, 0.22, "triangle");
-      scheduleMusicTone(audio, master, note * 2, start, 0.4, 0.035, "sine");
-
-      if (step % 4 === 0) {
-        const chordIndex = Math.floor(step / 4) % chords.length;
-        chords[chordIndex].forEach((frequency, index) => {
-          scheduleMusicTone(audio, master, frequency, start, beat * 3.8, 0.065, index ? "triangle" : "sine");
-        });
-        scheduleMusicTone(audio, master, bass[chordIndex], start, beat * 1.8, 0.11, "sine");
-      }
-
-      step++;
-    };
-
-    playStep();
-    const interval = window.setInterval(playStep, beat * 1000);
-    state.musicNodes = { master, interval };
-  } else if (state.musicNodes) {
-    const { master, interval } = state.musicNodes;
-    window.clearInterval(interval);
-    master.gain.cancelScheduledValues(audio.currentTime);
-    master.gain.setTargetAtTime(0.0001, audio.currentTime, 0.15);
-    state.musicNodes = null;
-  }
-}
-
 function setTheme(theme) {
   state.theme = theme;
   document.body.classList.toggle("theme-pink", theme === "pink");
@@ -514,10 +446,18 @@ document.getElementById("soundButton").addEventListener("click", event => {
   if (state.soundOn) playChime();
 });
 
-document.getElementById("musicButton").addEventListener("click", event => {
-  state.musicOn = !state.musicOn;
-  event.currentTarget.setAttribute("aria-pressed", String(state.musicOn));
-  toggleMusic(state.musicOn);
+const lastChristmasDialog = document.getElementById("lastChristmasDialog");
+const lastChristmasPlayer = document.getElementById("lastChristmasPlayer");
+document.getElementById("musicButton").addEventListener("click", () => {
+  lastChristmasPlayer.src = "https://www.youtube-nocookie.com/embed/E8gmARGvPlI";
+  lastChristmasDialog.showModal();
+});
+document.getElementById("closeLastChristmas").addEventListener("click", () => lastChristmasDialog.close());
+lastChristmasDialog.addEventListener("click", event => {
+  if (event.target === lastChristmasDialog) lastChristmasDialog.close();
+});
+lastChristmasDialog.addEventListener("close", () => {
+  lastChristmasPlayer.removeAttribute("src");
 });
 
 const dialog = document.getElementById("wishDialog");
