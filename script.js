@@ -449,7 +449,7 @@ document.getElementById("soundButton").addEventListener("click", event => {
 const lastChristmasDialog = document.getElementById("lastChristmasDialog");
 const lastChristmasPlayer = document.getElementById("lastChristmasPlayer");
 document.getElementById("musicButton").addEventListener("click", () => {
-  lastChristmasPlayer.src = "https://open.spotify.com/embed/track/2FRnf9qhLbvw8fu4ytMC0o?utm_source=generator";
+  lastChristmasPlayer.src = "https://music.163.com/outchain/player?type=2&id=2650073949&auto=0&height=66";
   lastChristmasDialog.showModal();
 });
 document.getElementById("closeLastChristmas").addEventListener("click", () => lastChristmasDialog.close());

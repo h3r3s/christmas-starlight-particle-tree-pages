@@ -313,7 +313,7 @@ body::after {
 .music-video {
   display: block;
   width: 100%;
-  height: min(352px, max(152px, calc(100dvh - 300px)));
+  height: 86px;
   border: 0;
   border-radius: 10px;
   background: #121212;
