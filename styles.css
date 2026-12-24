@@ -274,6 +274,31 @@ body::after {
   letter-spacing: 0.08em;
 }
 
+.share-status {
+  position: fixed;
+  z-index: 10;
+  right: 24px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  max-width: min(460px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.share-status.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .hint-dot {
   width: 5px;
   height: 5px;
@@ -534,6 +559,14 @@ body::after {
     transform: translateX(-50%);
     white-space: nowrap;
     font-size: 8px;
+  }
+
+  .share-status {
+    right: 12px;
+    bottom: max(44px, calc(env(safe-area-inset-bottom) + 32px));
+    left: 12px;
+    max-width: none;
+    text-align: center;
   }
 }
 

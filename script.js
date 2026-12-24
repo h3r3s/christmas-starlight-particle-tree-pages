@@ -473,16 +473,103 @@ document.getElementById("closeDialog").addEventListener("click", () => dialog.cl
 dialog.addEventListener("click", event => {
   if (event.target === dialog) dialog.close();
 });
+
+function getWish() {
+  return {
+    title: document.getElementById("greetingTitle").innerText.replace(/\n/g, " "),
+    recipient: document.getElementById("recipient").textContent,
+    message: document.getElementById("greetingMessage").innerText
+  };
+}
+
+function saveWishToUrl() {
+  const url = new URL(window.location.href);
+  const wish = getWish();
+  url.searchParams.set("title", wish.title);
+  url.searchParams.set("to", wish.recipient);
+  url.searchParams.set("message", wish.message);
+  url.searchParams.set("theme", state.theme);
+  window.history.replaceState(null, "", url);
+  return url.href;
+}
+
+function applyWish(wish) {
+  setMultilineText(document.getElementById("greetingTitle"), wish.title);
+  document.getElementById("recipient").textContent = wish.recipient;
+  setMultilineText(document.getElementById("greetingMessage"), wish.message);
+}
+
 wishForm.addEventListener("submit", event => {
   event.preventDefault();
   const title = document.getElementById("titleInput").value.trim() || "Merry Christmas";
   const recipient = document.getElementById("recipientInput").value.trim() || "TO: 亲爱的你";
   const message = document.getElementById("messageInput").value.trim();
-  setMultilineText(document.getElementById("greetingTitle"), title);
-  document.getElementById("recipient").textContent = recipient;
-  setMultilineText(document.getElementById("greetingMessage"), message || "愿冬日的星光，为你带来温暖与惊喜。");
+  applyWish({
+    title,
+    recipient,
+    message: message || "愿冬日的星光，为你带来温暖与惊喜。"
+  });
+  saveWishToUrl();
   dialog.close();
 });
+
+const shareStatus = document.getElementById("shareStatus");
+let shareStatusTimer;
+function showShareStatus(message) {
+  shareStatus.textContent = message;
+  shareStatus.classList.add("is-visible");
+  window.clearTimeout(shareStatusTimer);
+  shareStatusTimer = window.setTimeout(() => {
+    shareStatus.classList.remove("is-visible");
+  }, 3500);
+}
+
+document.getElementById("shareButton").addEventListener("click", async () => {
+  const url = saveWishToUrl();
+  const wish = getWish();
+  const shareData = {
+    title: wish.title,
+    text: `${wish.recipient}\n${wish.message}`,
+    url
+  };
+
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      showShareStatus("祝福链接已复制，可以发给朋友了");
+      return;
+    } catch (error) {
+      showShareStatus(`复制失败，请手动复制地址栏链接：${url}`);
+      console.error("Could not copy the Christmas wish link.", error);
+      return;
+    }
+  }
+
+  showShareStatus(`请手动复制地址栏链接：${url}`);
+});
+
+const sharedWish = new URLSearchParams(window.location.search);
+const sharedTitle = sharedWish.get("title");
+const sharedRecipient = sharedWish.get("to");
+const sharedMessage = sharedWish.get("message");
+if (sharedTitle !== null || sharedRecipient !== null || sharedMessage !== null) {
+  applyWish({
+    title: sharedTitle || "Merry Christmas",
+    recipient: sharedRecipient || "TO: 亲爱的你",
+    message: sharedMessage || "愿冬日的星光，为你带来温暖与惊喜。"
+  });
+}
+const sharedTheme = sharedWish.get("theme");
+if (sharedTheme === "pink" || sharedTheme === "aurora") setTheme(sharedTheme);
 
 resize();
 requestAnimationFrame(render);
