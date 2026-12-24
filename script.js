@@ -482,13 +482,41 @@ function getWish() {
   };
 }
 
-function saveWishToUrl() {
+function encodeBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeBase64Url(value) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+async function encodeWish(wish) {
+  const bytes = new TextEncoder().encode(JSON.stringify([
+    wish.title,
+    wish.recipient,
+    wish.message,
+    state.theme
+  ]));
+
+  if (typeof CompressionStream === "function" && typeof DecompressionStream === "function") {
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));
+      return `d${encodeBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()))}`;
+    } catch (error) {
+      console.warn("Could not compress the Christmas wish; using a compact fallback.", error);
+    }
+  }
+  return `j${encodeBase64Url(bytes)}`;
+}
+
+async function saveWishToUrl() {
   const url = new URL(window.location.href);
-  const wish = getWish();
-  url.searchParams.set("title", wish.title);
-  url.searchParams.set("to", wish.recipient);
-  url.searchParams.set("message", wish.message);
-  url.searchParams.set("theme", state.theme);
+  for (const key of ["title", "to", "message", "theme"]) url.searchParams.delete(key);
+  url.searchParams.set("w", await encodeWish(getWish()));
   window.history.replaceState(null, "", url);
   return url.href;
 }
@@ -499,7 +527,7 @@ function applyWish(wish) {
   setMultilineText(document.getElementById("greetingMessage"), wish.message);
 }
 
-wishForm.addEventListener("submit", event => {
+wishForm.addEventListener("submit", async event => {
   event.preventDefault();
   const title = document.getElementById("titleInput").value.trim() || "Merry Christmas";
   const recipient = document.getElementById("recipientInput").value.trim() || "TO: 亲爱的你";
@@ -509,8 +537,8 @@ wishForm.addEventListener("submit", event => {
     recipient,
     message: message || "愿冬日的星光，为你带来温暖与惊喜。"
   });
-  saveWishToUrl();
   dialog.close();
+  await saveWishToUrl();
 });
 
 const shareStatus = document.getElementById("shareStatus");
@@ -525,7 +553,7 @@ function showShareStatus(message) {
 }
 
 document.getElementById("shareButton").addEventListener("click", async () => {
-  const url = saveWishToUrl();
+  const url = await saveWishToUrl();
   const wish = getWish();
   const shareData = {
     title: wish.title,
@@ -557,19 +585,49 @@ document.getElementById("shareButton").addEventListener("click", async () => {
   showShareStatus(`请手动复制地址栏链接：${url}`);
 });
 
-const sharedWish = new URLSearchParams(window.location.search);
-const sharedTitle = sharedWish.get("title");
-const sharedRecipient = sharedWish.get("to");
-const sharedMessage = sharedWish.get("message");
-if (sharedTitle !== null || sharedRecipient !== null || sharedMessage !== null) {
-  applyWish({
-    title: sharedTitle || "Merry Christmas",
-    recipient: sharedRecipient || "TO: 亲爱的你",
-    message: sharedMessage || "愿冬日的星光，为你带来温暖与惊喜。"
-  });
-}
-const sharedTheme = sharedWish.get("theme");
-if (sharedTheme === "pink" || sharedTheme === "aurora") setTheme(sharedTheme);
+(async () => {
+  const sharedWish = new URLSearchParams(window.location.search);
+  const packedWish = sharedWish.get("w");
+  if (packedWish) {
+    try {
+      const bytes = decodeBase64Url(packedWish.slice(1));
+      const unpacked = packedWish[0] === "d"
+        ? new Uint8Array(await new Response(
+          new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))
+        ).arrayBuffer())
+        : packedWish[0] === "j"
+          ? bytes
+          : null;
+      const decoded = unpacked && JSON.parse(new TextDecoder().decode(unpacked));
+      if (
+        Array.isArray(decoded) &&
+        decoded.length === 4 &&
+        decoded.every(value => typeof value === "string")
+      ) {
+        applyWish({
+          title: decoded[0] || "Merry Christmas",
+          recipient: decoded[1] || "TO: 亲爱的你",
+          message: decoded[2] || "愿冬日的星光，为你带来温暖与惊喜。"
+        });
+        if (decoded[3] === "pink" || decoded[3] === "aurora") setTheme(decoded[3]);
+      }
+    } catch (error) {
+      console.error("Could not load the shared Christmas wish.", error);
+    }
+  }
+  const sharedTitle = sharedWish.get("title");
+  const sharedRecipient = sharedWish.get("to");
+  const sharedMessage = sharedWish.get("message");
+  if (!packedWish && (sharedTitle !== null || sharedRecipient !== null || sharedMessage !== null)) {
+    applyWish({
+      title: sharedTitle || "Merry Christmas",
+      recipient: sharedRecipient || "TO: 亲爱的你",
+      message: sharedMessage || "愿冬日的星光，为你带来温暖与惊喜。"
+    });
+  }
+  const sharedTheme = sharedWish.get("theme");
+  if (sharedTheme === "pink" || sharedTheme === "aurora") setTheme(sharedTheme);
+})();
 
 resize();
 requestAnimationFrame(render);
