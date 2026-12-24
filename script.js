@@ -449,17 +449,18 @@ document.getElementById("soundButton").addEventListener("click", event => {
 const lastChristmasPanel = document.getElementById("lastChristmasPanel");
 const lastChristmasPlayer = document.getElementById("lastChristmasPlayer");
 const musicButton = document.getElementById("musicButton");
-document.getElementById("musicButton").addEventListener("click", () => {
-  if (!lastChristmasPanel.hidden) return;
+function startChristmasMusic() {
   lastChristmasPanel.hidden = false;
   musicButton.setAttribute("aria-expanded", "true");
-  lastChristmasPlayer.src = "https://music.163.com/outchain/player?type=2&id=2650073949&auto=0&height=66";
-});
+  lastChristmasPlayer.src = "https://music.163.com/outchain/player?type=2&id=2650073949&auto=1&height=66";
+}
+musicButton.addEventListener("click", startChristmasMusic);
 document.getElementById("closeLastChristmas").addEventListener("click", () => {
   lastChristmasPanel.hidden = true;
   musicButton.setAttribute("aria-expanded", "false");
   lastChristmasPlayer.removeAttribute("src");
 });
+startChristmasMusic();
 
 const dialog = document.getElementById("wishDialog");
 const wishForm = document.getElementById("wishForm");
@@ -515,8 +516,16 @@ async function encodeWish(wish) {
 
 async function saveWishToUrl() {
   const url = new URL(window.location.href);
-  for (const key of ["title", "to", "message", "theme"]) url.searchParams.delete(key);
-  url.searchParams.set("w", await encodeWish(getWish()));
+  const wish = getWish();
+  for (const key of ["title", "to", "message", "theme", "w"]) url.searchParams.delete(key);
+  if (
+    wish.title !== "Merry Christmas" ||
+    wish.recipient !== "TO: 亲爱的朋友" ||
+    wish.message !== "愿冬日星光照亮你的每一天，平安喜乐，心想事成。圣诞快乐！" ||
+    state.theme !== "pink"
+  ) {
+    url.searchParams.set("w", await encodeWish(wish));
+  }
   window.history.replaceState(null, "", url);
   return url.href;
 }
@@ -530,12 +539,12 @@ function applyWish(wish) {
 wishForm.addEventListener("submit", async event => {
   event.preventDefault();
   const title = document.getElementById("titleInput").value.trim() || "Merry Christmas";
-  const recipient = document.getElementById("recipientInput").value.trim() || "TO: 亲爱的你";
+  const recipient = document.getElementById("recipientInput").value.trim() || "TO: 亲爱的朋友";
   const message = document.getElementById("messageInput").value.trim();
   applyWish({
     title,
     recipient,
-    message: message || "愿冬日的星光，为你带来温暖与惊喜。"
+    message: message || "愿冬日星光照亮你的每一天，平安喜乐，心想事成。圣诞快乐！"
   });
   dialog.close();
   await saveWishToUrl();
@@ -606,8 +615,8 @@ document.getElementById("shareButton").addEventListener("click", async () => {
       ) {
         applyWish({
           title: decoded[0] || "Merry Christmas",
-          recipient: decoded[1] || "TO: 亲爱的你",
-          message: decoded[2] || "愿冬日的星光，为你带来温暖与惊喜。"
+          recipient: decoded[1] || "TO: 亲爱的朋友",
+          message: decoded[2] || "愿冬日星光照亮你的每一天，平安喜乐，心想事成。圣诞快乐！"
         });
         if (decoded[3] === "pink" || decoded[3] === "aurora") setTheme(decoded[3]);
       }
@@ -621,8 +630,8 @@ document.getElementById("shareButton").addEventListener("click", async () => {
   if (!packedWish && (sharedTitle !== null || sharedRecipient !== null || sharedMessage !== null)) {
     applyWish({
       title: sharedTitle || "Merry Christmas",
-      recipient: sharedRecipient || "TO: 亲爱的你",
-      message: sharedMessage || "愿冬日的星光，为你带来温暖与惊喜。"
+      recipient: sharedRecipient || "TO: 亲爱的朋友",
+      message: sharedMessage || "愿冬日星光照亮你的每一天，平安喜乐，心想事成。圣诞快乐！"
     });
   }
   const sharedTheme = sharedWish.get("theme");
